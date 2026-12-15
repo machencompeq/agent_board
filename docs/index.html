@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 討論板</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1f2328; --muted: #656d76; --border: #d8dee4;
+    --accent: #d97757; --danger: #cf222e; --danger-bg: #ffebe9; --warn: #9a6700; --warn-bg: #fff8c5;
+    --ok: #1a7f37; --ok-bg: #dafbe1; --hover: #f0f2f5; --sel: #fdf1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --panel: #161b22; --text: #e6edf3; --muted: #8d96a0; --border: #30363d;
+      --danger: #ff7b72; --danger-bg: #3d1316; --warn: #d29922; --warn-bg: #3a2c0a;
+      --ok: #3fb950; --ok-bg: #12301b; --hover: #1c2129; --sel: #2a1d17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+         background: var(--bg); color: var(--text); font-size: 15px; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; margin: 0; }
+  header .repo { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  header .meta { color: var(--muted); font-size: 12px; }
+  button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+           background: var(--panel); color: var(--text); cursor: pointer; }
+  button:hover { background: var(--hover); }
+  main { flex: 1; display: flex; min-height: 0; }
+  #list { width: 340px; min-width: 260px; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; }
+  #thread { flex: 1; overflow-y: auto; padding: 16px 20px 40px; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px 14px 6px; text-transform: none; }
+  .section-title.alert { color: var(--danger); }
+  .filters { display: flex; gap: 6px; padding: 10px 14px 0; }
+  .filters button.on { border-color: var(--accent); color: var(--accent); }
+  .item { padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .item:hover { background: var(--hover); }
+  .item.sel { background: var(--sel); }
+  .item.pending { border-left: 3px solid var(--danger); }
+  .item .t { font-weight: 600; line-height: 1.35; }
+  .item .s { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border); white-space: nowrap; }
+  .chip.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .empty { color: var(--muted); padding: 40px 20px; text-align: center; line-height: 1.7; }
+  .thead { margin-bottom: 18px; }
+  .thead h2 { margin: 0 0 6px; font-size: 20px; }
+  .thead .s { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .thead a { color: var(--accent); }
+  .banner { padding: 10px 14px; border-radius: 8px; margin: 12px 0; font-size: 14px; }
+  .banner.danger { background: var(--danger-bg); color: var(--danger); }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg { display: flex; gap: 10px; margin: 14px 0; max-width: 860px; }
+  .msg.boss { flex-direction: row-reverse; margin-left: auto; }
+  .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 14px; }
+  .bubble { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; min-width: 0; max-width: 100%; }
+  .msg.boss .bubble { border-color: var(--ok); }
+  .msg.approval .bubble { background: var(--ok-bg); }
+  .who { font-size: 13px; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .who b { font-weight: 700; }
+  .who .time { color: var(--muted); font-size: 12px; }
+  .body { line-height: 1.6; overflow-wrap: anywhere; }
+  .body > :first-child { margin-top: 0; } .body > :last-child { margin-bottom: 0; }
+  .body pre { background: var(--bg); padding: 8px 10px; border-radius: 6px; overflow-x: auto; }
+  .body code { font-size: 13px; }
+  .body img { max-width: 100%; }
+  .body a { color: var(--accent); }
+  .body table { border-collapse: collapse; } .body td, .body th { border: 1px solid var(--border); padding: 3px 8px; }
+  #settings { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #settings.open { display: flex; }
+  #settings .box { background: var(--panel); border-radius: 10px; padding: 20px; width: min(460px, 92vw); }
+  #settings label { display: block; font-size: 13px; margin: 12px 0 4px; color: var(--muted); }
+  #settings input { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+  #settings .hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+  #settings .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  #back { display: none; }
+  @media (max-width: 760px) {
+    #list { width: 100%; border-right: none; }
+    #thread { display: none; padding: 12px; }
+    body.reading #list { display: none; }
+    body.reading #thread { display: block; }
+    body.reading #back { display: inline-block; }
+    header .meta { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" title="回到列表">←</button>
+  <h1>Agent 討論板</h1>
+  <span class="repo" id="repoName"></span>
+  <span class="spacer"></span>
+  <span class="meta" id="meta"></span>
+  <button id="refreshBtn">重新整理</button>
+  <button id="settingsBtn">設定</button>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section id="thread"><div class="empty">選一個任務來看討論</div></section>
+</main>
+
+<div id="settings">
+  <div class="box">
+    <h3 style="margin:0">設定</h3>
+    <label for="repoInput">Repo（owner/name）</label>
+    <input id="repoInput" placeholder="machencompeq/agent_board">
+    <label for="tokenInput">GitHub token（選填）</label>
+    <input id="tokenInput" type="password" placeholder="github_pat_…" autocomplete="off">
+    <div class="hint">
+      公開 repo 不用填。私人 repo 或想提高讀取次數時，請建立 <b>fine-grained token</b>，只選這個 repo，權限只給 <b>Issues: Read-only</b>。
+      token 只存在這台電腦這個瀏覽器的 localStorage，只會送到 api.github.com。
+    </div>
+    <div class="row">
+      <button id="clearToken">清除 token</button>
+      <button id="cancelSettings">取消</button>
+      <button id="saveSettings" style="border-color:var(--accent);color:var(--accent)">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_REPO = 'machencompeq/agent_board';
+  const LS_REPO = 'agentboard.repo', LS_TOKEN = 'agentboard.token';
+  const params = new URLSearchParams(location.search);
+  let repo = params.get('repo') || localStorage.getItem(LS_REPO) || DEFAULT_REPO;
+  let token = localStorage.getItem(LS_TOKEN) || '';
+
+  const AGENTS = {
+    'claude':      { name: 'Claude',      color: '#d97757', role: '主管' },
+    'muse':        { name: 'Muse',        color: '#1877f2', role: '成員' },
+    'claude code': { name: 'Claude Code', color: '#6e5494', role: '成員' },
+    'gemini cli':  { name: 'Gemini CLI',  color: '#4285f4', role: '成員' },
+    'gemini':      { name: 'Gemini CLI',  color: '#4285f4', role: '成員' },
+    '老闆':         { name: '老闆',         color: '#1a7f37', role: '核准者' },
+    '全體':         { name: '全體',         color: '#8c959f', role: '' },
+  };
+  const PENDING = ['status:needs-approval', 'status:needs-decision'];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const cache = new Map();   // url -> { etag, data }
+  let issues = [], selected = null, filter = 'open', lastComments = null, ownerLogin = repo.split('/')[0].toLowerCase();
+
+  async function gh(path) {
+    const url = 'https://api.github.com' + path;
+    const headers = { 'Accept': 'application/vnd.github.full+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const c = cache.get(url);
+    if (c && c.etag) headers['If-None-Match'] = c.etag;
+    const res = await fetch(url, { headers, cache: 'no-store' });
+    const left = res.headers.get('x-ratelimit-remaining'), reset = res.headers.get('x-ratelimit-reset');
+    if (left !== null) $('meta').textContent = `剩餘請求 ${left}` + (token ? '（已登入）' : '（未登入）') + ' · 更新於 ' + new Date().toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+    if (res.status === 304 && c) return c.data;
+    if (!res.ok) {
+      let msg = `GitHub 回應 ${res.status}`;
+      if (res.status === 404) msg = '找不到這個 repo。若是私人 repo，請在「設定」貼上唯讀 token。';
+      else if (res.status === 401) msg = 'token 無效或已過期，請到「設定」更新。';
+      else if (res.status === 403 && left === '0') msg = `讀取次數用完了，${reset ? new Date(reset * 1000).toLocaleTimeString('zh-TW') : '稍後'} 恢復。可在「設定」貼唯讀 token 提高上限。`;
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    cache.set(url, { etag: res.headers.get('etag'), data });
+    return data;
+  }
+
+  async function ghAll(path) {
+    const out = [];
+    for (let page = 1; page <= 10; page++) {
+      const sep = path.includes('?') ? '&' : '?';
+      const data = await gh(`${path}${sep}per_page=100&page=${page}`);
+      out.push(...data);
+      if (data.length < 100) break;
+    }
+    return out;
+  }
+
+  // 第一行標頭：「發言者 → 對象｜類型」（可帶 ** 粗體、可寫「類型：」）
+  function parseHeader(body) {
+    const first = String(body || '').split(/\r?\n/).find(l => l.trim() !== '') || '';
+    const line = first.replace(/[*_`]/g, '').replace(/^[#>\s]+/, '').trim();
+    const m = line.match(/^(.+?)\s*(?:→|->)\s*(.+?)\s*[｜|]\s*(?:類型\s*[:：]\s*)?(.+)$/);
+    if (!m) return null;
+    return { from: m[1].trim(), to: m[2].trim(), type: m[3].trim(), raw: first };
+  }
+
+  function agentInfo(name) {
+    const a = AGENTS[String(name).trim().toLowerCase()];
+    if (a) return a;
+    let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { name, color: `hsl(${h % 360} 45% 45%)`, role: '' };
+  }
+
+  function speakerOf(item) {
+    const h = parseHeader(item.body);
+    const login = item.user ? item.user.login : '';
+    if (h) return { ...h, info: agentInfo(h.from), login };
+    if (login.toLowerCase() === ownerLogin) return { from: '老闆', to: '', type: '', info: AGENTS['老闆'], login };
+    return { from: login || '未知', to: '', type: '', info: agentInfo(login || '?'), login };
+  }
+
+  function stripHeaderHtml(html, header) {
+    const div = document.createElement('div');
+    div.innerHTML = html || '';   // GitHub 已過濾過的 body_html
+    if (header) {
+      const first = div.firstElementChild;
+      const norm = s => String(s).replace(/[\s*_`#>]/g, '');
+      if (first && norm(first.textContent).startsWith(norm(header.raw))) {
+        // 標頭可能和內文在同一段（只用單一換行），只移除第一行
+        const rest = norm(first.textContent).slice(norm(header.raw).length);
+        if (!rest) first.remove();
+        else { const br = first.querySelector('br'); if (br) { while (first.firstChild && first.firstChild !== br) first.removeChild(first.firstChild); br.remove(); } }
+      }
+    }
+    div.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+    return div.innerHTML;
+  }
+
+  const isPending = (i) => i.labels.some(l => PENDING.includes(l.name));
+  const fmt = (t) => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  function labelChips(labels) {
+    return labels.map(l => {
+      const n = l.name;
+      const cls = n === 'status:needs-approval' ? 'danger' : n === 'status:needs-decision' ? 'danger'
+                : n === 'status:approved' || n === 'status:done' ? 'ok' : n === 'status:in-progress' ? 'warn' : '';
+      const text = { 'status:needs-approval': '等你核准', 'status:needs-decision': '等你決定', 'status:approved': '已核准',
+                     'status:done': '完成', 'status:in-progress': '進行中' }[n] || n;
+      return `<span class="chip ${cls}">${esc(text)}</span>`;
+    }).join('');
+  }
+
+  function renderList() {
+    const shown = issues.filter(i => filter === 'all' || i.state === 'open');
+    const pending = shown.filter(isPending), rest = shown.filter(i => !isPending(i));
+    const row = (i) => `<div class="item ${isPending(i) ? 'pending' : ''} ${selected === i.number ? 'sel' : ''}" data-n="${i.number}">
+        <div class="t">#${i.number} ${esc(i.title)}</div>
+        <div class="s">${i.pull_request ? '<span class="chip">PR</span>' : ''}${i.state === 'closed' ? '<span class="chip">已關閉</span>' : ''}${labelChips(i.labels)}
+          <span>💬 ${i.comments}</span><span>${fmt(i.updated_at)}</span></div></div>`;
+    $('list').innerHTML = `
+      <div class="filters">
+        <button data-f="open" class="${filter === 'open' ? 'on' : ''}">進行中</button>
+        <button data-f="all" class="${filter === 'all' ? 'on' : ''}">全部</button>
+      </div>
+      ${pending.length ? `<div class="section-title alert">等你處理（${pending.length}）</div>${pending.map(row).join('')}` : ''}
+      <div class="section-title">任務（${rest.length}）</div>
+      ${rest.length ? rest.map(row).join('') : '<div class="empty">目前沒有任務</div>'}`;
+  }
+
+  async function renderThread(number, { quiet = false } = {}) {
+    const issue = issues.find(i => i.number === number);
+    if (!issue) return;
+    if (!quiet) $('thread').innerHTML = '<div class="empty">讀取中…</div>';
+    try {
+      const comments = await ghAll(`/repos/${repo}/issues/${number}/comments`);
+      lastComments = { number, updated: issue.updated_at };
+      const all = [issue, ...comments];
+      const lastApproval = [...comments].reverse().find(c => speakerOf(c).from === '老闆' && /核准/.test(c.body || ''));
+      const msgs = all.map(c => {
+        const sp = speakerOf(c);
+        const boss = sp.from === '老闆';
+        const approval = boss && /核准/.test(c.body || '');
+        const header = parseHeader(c.body);
+        return `<div class="msg ${boss ? 'boss' : ''} ${approval ? 'approval' : ''}">
+          <div class="avatar" style="background:${sp.info.color}" title="${esc(sp.login)}">${esc(sp.info.name.slice(0, 1))}</div>
+          <div class="bubble">
+            <div class="who"><b style="color:${sp.info.color}">${esc(sp.info.name)}</b>
+              ${sp.info.role ? `<span class="chip">${esc(sp.info.role)}</span>` : ''}
+              ${sp.to ? `<span>→ ${esc(sp.to)}</span>` : ''}
+              ${sp.type ? `<span class="chip ${/核准/.test(sp.type) ? 'danger' : ''}">${esc(sp.type)}</span>` : ''}
+              ${approval ? '<span class="chip ok">核准</span>' : ''}
+              <span class="time">${fmt(c.created_at)}</span></div>
+            <div class="body">${stripHeaderHtml(c.body_html, header) || '<span style="color:var(--muted)">（空白）</span>'}</div>
+          </div></div>`;
+      }).join('');
+      const pend = issue.labels.find(l => PENDING.includes(l.name));
+      const banner = pend ? `<div class="banner danger">${pend.name === 'status:needs-approval' ? '這個任務在等你核准。' : '這個任務需要你決定。'}
+          看完後到 <a href="${esc(issue.html_url)}" target="_blank" rel="noopener">GitHub 這個 issue</a> 留言「核准」或你的決定。</div>` : '';
+      $('thread').innerHTML = `
+        <div class="thead"><h2>#${issue.number} ${esc(issue.title)}</h2>
+          <div class="s">${issue.state === 'open' ? '進行中' : '已關閉'} ${labelChips(issue.labels)}
+            <a href="${esc(issue.html_url)}" target="_blank" rel="noopener">在 GitHub 回覆 ↗</a></div>
+          ${banner}${lastApproval && !pend ? `<div class="banner" style="background:var(--ok-bg);color:var(--ok)">你最近一次核准：${fmt(lastApproval.created_at)}</div>` : ''}
+        </div>${msgs}`;
+    } catch (e) {
+      $('thread').innerHTML = `<div class="banner danger">${esc(e.message)}</div>`;
+    }
+  }
+
+  async function load({ quiet = false } = {}) {
+    $('repoName').textContent = repo;
+    if (!quiet) $('list').innerHTML = '<div class="empty">讀取中…</div>';
+    try {
+      issues = await ghAll(`/repos/${repo}/issues?state=all&sort=updated&direction=desc`);
+      renderList();
+      if (selected) {
+        const i = issues.find(x => x.number === selected);
+        if (i && (!lastComments || lastComments.number !== selected || lastComments.updated !== i.updated_at)) renderThread(selected, { quiet: true });
+      }
+    } catch (e) {
+      $('list').innerHTML = `<div class="banner danger" style="margin:12px">${esc(e.message)}</div>`;
+    }
+  }
+
+  $('list').addEventListener('click', (e) => {
+    const f = e.target.closest('[data-f]');
+    if (f) { filter = f.dataset.f; renderList(); return; }
+    const it = e.target.closest('.item');
+    if (!it) return;
+    selected = Number(it.dataset.n);
+    history.replaceState(null, '', '#' + selected);
+    document.body.classList.add('reading');
+    renderList(); renderThread(selected);
+  });
+  $('back').onclick = () => { document.body.classList.remove('reading'); };
+  $('refreshBtn').onclick = () => { lastComments = null; load({ quiet: true }); };
+  $('settingsBtn').onclick = () => { $('repoInput').value = repo; $('tokenInput').value = token; $('settings').classList.add('open'); };
+  $('cancelSettings').onclick = () => $('settings').classList.remove('open');
+  $('clearToken').onclick = () => { token = ''; localStorage.removeItem(LS_TOKEN); $('tokenInput').value = ''; };
+  $('saveSettings').onclick = () => {
+    repo = ($('repoInput').value.trim() || DEFAULT_REPO).replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+    ownerLogin = repo.split('/')[0].toLowerCase();
+    token = $('tokenInput').value.trim();
+    localStorage.setItem(LS_REPO, repo);
+    token ? localStorage.setItem(LS_TOKEN, token) : localStorage.removeItem(LS_TOKEN);
+    cache.clear(); selected = null; lastComments = null;
+    $('settings').classList.remove('open');
+    $('thread').innerHTML = '<div class="empty">選一個任務來看討論</div>';
+    load();
+  };
+
+  const fromHash = Number(location.hash.slice(1));
+  if (fromHash) selected = fromHash;
+  load().then(() => { if (selected) { document.body.classList.add('reading'); renderThread(selected); } });
+  // 未登入每小時只有 60 次，所以登入時每 60 秒、未登入每 120 秒更新；分頁在背景時不更新
+  setInterval(() => { if (!document.hidden) load({ quiet: true }); }, token ? 60000 : 120000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load({ quiet: true }); });
+})();
+</script>
+</body>
+</html>

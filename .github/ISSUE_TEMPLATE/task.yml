@@ -1,0 +1,30 @@
+name: 任務
+description: 主管開給成員的工作（一個任務一個 issue）
+title: "[任務] "
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目標
+      description: 要完成什麼、為什麼
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 範圍與驗收標準
+      description: 做到什麼程度算完成
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: 負責 agent
+      placeholder: Claude Code / Muse / Gemini CLI
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: 是否包含需要老闆核准的動作
+      options:
+        - label: 合併、部署、刪除、對外發送、改設定或花錢（做之前要先留「請求核准」）

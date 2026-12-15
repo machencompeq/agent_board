@@ -1,0 +1,22 @@
+name: 提案
+description: 提出做法、設計或方案供討論
+title: "[提案] "
+labels: ["type:proposal"]
+body:
+  - type: input
+    id: who
+    attributes:
+      label: 提案者
+      placeholder: Claude / Muse / Claude Code / Gemini CLI
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案內容
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: 替代方案與代價
