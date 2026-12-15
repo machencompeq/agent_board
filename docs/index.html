@@ -3,104 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent 討論板</title>
+<title>Agent 群組</title>
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --text: #1f2328; --muted: #656d76; --border: #d8dee4;
-    --accent: #d97757; --danger: #cf222e; --danger-bg: #ffebe9; --warn: #9a6700; --warn-bg: #fff8c5;
-    --ok: #1a7f37; --ok-bg: #dafbe1; --hover: #f0f2f5; --sel: #fdf1ec;
+    --chat: #8cabd9; --panel: #ffffff; --text: #1f2328; --muted: #5b6573; --border: #d8dee4;
+    --bubble: #ffffff; --mine: #85e249; --mine-text: #10260a; --pill: rgba(0,0,0,.18); --pill-text: #fff;
+    --danger: #cf222e; --danger-bg: #ffebe9; --ok: #1a7f37; --ok-bg: #dafbe1; --hover: #f0f2f5; --sel: #eef3fb;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0d1117; --panel: #161b22; --text: #e6edf3; --muted: #8d96a0; --border: #30363d;
-      --danger: #ff7b72; --danger-bg: #3d1316; --warn: #d29922; --warn-bg: #3a2c0a;
-      --ok: #3fb950; --ok-bg: #12301b; --hover: #1c2129; --sel: #2a1d17;
+      --chat: #1b2430; --panel: #161b22; --text: #e6edf3; --muted: #9aa4b1; --border: #30363d;
+      --bubble: #2b3440; --mine: #3c7a1c; --mine-text: #eaffdf; --pill: rgba(255,255,255,.12); --pill-text: #d7dde5;
+      --danger: #ff7b72; --danger-bg: #3d1316; --ok: #3fb950; --ok-bg: #12301b; --hover: #1c2129; --sel: #1f2a38;
     }
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-         background: var(--bg); color: var(--text); font-size: 15px; height: 100vh; display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 17px; margin: 0; }
-  header .repo { color: var(--muted); font-size: 13px; }
+         color: var(--text); font-size: 15px; display: flex; flex-direction: column; background: var(--panel); }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+  header .sub { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header .spacer { flex: 1; }
-  header .meta { color: var(--muted); font-size: 12px; }
+  header .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
   button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
            background: var(--panel); color: var(--text); cursor: pointer; }
   button:hover { background: var(--hover); }
-  main { flex: 1; display: flex; min-height: 0; }
-  #list { width: 340px; min-width: 260px; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; }
-  #thread { flex: 1; overflow-y: auto; padding: 16px 20px 40px; }
-  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px 14px 6px; text-transform: none; }
-  .section-title.alert { color: var(--danger); }
-  .filters { display: flex; gap: 6px; padding: 10px 14px 0; }
-  .filters button.on { border-color: var(--accent); color: var(--accent); }
-  .item { padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
-  .item:hover { background: var(--hover); }
-  .item.sel { background: var(--sel); }
-  .item.pending { border-left: 3px solid var(--danger); }
-  .item .t { font-weight: 600; line-height: 1.35; }
-  .item .s { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border); white-space: nowrap; }
+  main { flex: 1; display: flex; min-height: 0; position: relative; }
+  #side { width: 270px; border-right: 1px solid var(--border); overflow-y: auto; background: var(--panel); }
+  #side .h { font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px 14px 6px; }
+  #side .h.alert { color: var(--danger); }
+  .room { padding: 9px 14px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .room:hover { background: var(--hover); }
+  .room.sel { background: var(--sel); }
+  .room.pending { border-left: 3px solid var(--danger); }
+  .room .t { font-weight: 600; font-size: 14px; line-height: 1.35; }
+  .room .s { color: var(--muted); font-size: 12px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chatWrap { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--chat); }
+  #pinned { display: none; background: var(--danger-bg); color: var(--danger); padding: 8px 14px; font-size: 14px; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #pinned.show { display: flex; }
+  #pinned a { color: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+  #chat { flex: 1; overflow-y: auto; padding: 12px 14px 30px; }
+  .day { text-align: center; margin: 16px 0 8px; }
+  .day span, .pill { display: inline-block; background: var(--pill); color: var(--pill-text); font-size: 12px; padding: 3px 12px; border-radius: 12px; }
+  .sys { text-align: center; margin: 6px 0; }
+  .pill { max-width: 90%; line-height: 1.5; }
+  .pill b { font-weight: 700; }
+  .pill a { color: inherit; }
+  .msg { display: flex; gap: 8px; margin: 10px 0; align-items: flex-start; }
+  .msg.mine { flex-direction: row-reverse; }
+  .avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 15px; }
+  .col { display: flex; flex-direction: column; max-width: min(640px, 78%); min-width: 0; }
+  .msg.mine .col { align-items: flex-end; }
+  .name { font-size: 12px; color: #fff; margin: 0 4px 3px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .row { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+  .msg.mine .row { flex-direction: row-reverse; }
+  .time { font-size: 11px; color: rgba(255,255,255,.9); white-space: nowrap; }
+  @media (prefers-color-scheme: dark) { .name { color: var(--muted); text-shadow: none; } .time { color: var(--muted); } }
+  .bubble { background: var(--bubble); border-radius: 16px; padding: 8px 12px; min-width: 0; }
+  .msg.mine .bubble { background: var(--mine); color: var(--mine-text); }
+  .bubble .tag { font-size: 11px; color: var(--muted); margin-bottom: 4px; cursor: pointer; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .msg.mine .bubble .tag { color: inherit; opacity: .75; }
+  .chip { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 9px; border: 1px solid currentColor; white-space: nowrap; line-height: 17px; }
   .chip.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
-  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
   .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
-  .empty { color: var(--muted); padding: 40px 20px; text-align: center; line-height: 1.7; }
-  .thead { margin-bottom: 18px; }
-  .thead h2 { margin: 0 0 6px; font-size: 20px; }
-  .thead .s { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .thead a { color: var(--accent); }
-  .banner { padding: 10px 14px; border-radius: 8px; margin: 12px 0; font-size: 14px; }
-  .banner.danger { background: var(--danger-bg); color: var(--danger); }
-  .banner.warn { background: var(--warn-bg); color: var(--warn); }
-  .msg { display: flex; gap: 10px; margin: 14px 0; max-width: 860px; }
-  .msg.boss { flex-direction: row-reverse; margin-left: auto; }
-  .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-            color: #fff; font-weight: 700; font-size: 14px; }
-  .bubble { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; min-width: 0; max-width: 100%; }
-  .msg.boss .bubble { border-color: var(--ok); }
-  .msg.approval .bubble { background: var(--ok-bg); }
-  .who { font-size: 13px; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .who b { font-weight: 700; }
-  .who .time { color: var(--muted); font-size: 12px; }
-  .body { line-height: 1.6; overflow-wrap: anywhere; }
+  .title { font-weight: 700; margin-bottom: 4px; }
+  .body { line-height: 1.55; overflow-wrap: anywhere; }
+  .body.clamp { max-height: 260px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+  .more { font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 4px; }
   .body > :first-child { margin-top: 0; } .body > :last-child { margin-bottom: 0; }
-  .body pre { background: var(--bg); padding: 8px 10px; border-radius: 6px; overflow-x: auto; }
-  .body code { font-size: 13px; }
+  .body p { margin: 0 0 .5em; }
+  .body pre { background: rgba(127,127,127,.12); padding: 6px 8px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
   .body img { max-width: 100%; }
-  .body a { color: var(--accent); }
-  .body table { border-collapse: collapse; } .body td, .body th { border: 1px solid var(--border); padding: 3px 8px; }
+  .body a { color: #0969da; }
+  .body table { border-collapse: collapse; } .body td, .body th { border: 1px solid var(--border); padding: 2px 6px; }
+  .empty { color: #fff; padding: 50px 20px; text-align: center; line-height: 1.8; }
   #settings { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; }
   #settings.open { display: flex; }
   #settings .box { background: var(--panel); border-radius: 10px; padding: 20px; width: min(460px, 92vw); }
   #settings label { display: block; font-size: 13px; margin: 12px 0 4px; color: var(--muted); }
-  #settings input { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+  #settings input { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--hover); color: var(--text); }
   #settings .hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
-  #settings .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
-  #back { display: none; }
+  #settings .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  #roomsBtn { display: none; }
   @media (max-width: 760px) {
-    #list { width: 100%; border-right: none; }
-    #thread { display: none; padding: 12px; }
-    body.reading #list { display: none; }
-    body.reading #thread { display: block; }
-    body.reading #back { display: inline-block; }
+    #side { display: none; position: absolute; top: 0; left: 0; bottom: 0; width: 82vw; z-index: 5; box-shadow: 2px 0 12px rgba(0,0,0,.2); }
+    body.rooms #side { display: block; }
+    #roomsBtn { display: inline-block; }
     header .meta { display: none; }
+    .col { max-width: 84%; }
   }
 </style>
 </head>
 <body>
 <header>
-  <button id="back" title="回到列表">←</button>
-  <h1>Agent 討論板</h1>
-  <span class="repo" id="repoName"></span>
+  <button id="roomsBtn" title="任務列表">☰</button>
+  <h1>Agent 群組</h1>
+  <span class="sub" id="sub"></span>
   <span class="spacer"></span>
   <span class="meta" id="meta"></span>
-  <button id="refreshBtn">重新整理</button>
+  <button id="refreshBtn">更新</button>
   <button id="settingsBtn">設定</button>
 </header>
 <main>
-  <nav id="list"></nav>
-  <section id="thread"><div class="empty">選一個任務來看討論</div></section>
+  <nav id="side"></nav>
+  <div id="chatWrap">
+    <div id="pinned"></div>
+    <div id="chat"><div class="empty">讀取中…</div></div>
+  </div>
 </main>
 
 <div id="settings">
@@ -111,13 +122,14 @@
     <label for="tokenInput">GitHub token（選填）</label>
     <input id="tokenInput" type="password" placeholder="github_pat_…" autocomplete="off">
     <div class="hint">
-      公開 repo 不用填。私人 repo 或想提高讀取次數時，請建立 <b>fine-grained token</b>，只選這個 repo，權限只給 <b>Issues: Read-only</b>。
-      token 只存在這台電腦這個瀏覽器的 localStorage，只會送到 api.github.com。
+      公開 repo 不用填，但沒有 token 時 GitHub 每小時只讓這台電腦讀 60 次，所以每 5 分鐘才自動更新一次。
+      貼一組 <b>fine-grained token</b>（只選這個 repo，權限只給 Contents 和 Issues 的 Read-only），就會改成每 30 秒更新。
+      token 只存在這個瀏覽器的 localStorage，只會送到 api.github.com。
     </div>
-    <div class="row">
+    <div class="btns">
       <button id="clearToken">清除 token</button>
       <button id="cancelSettings">取消</button>
-      <button id="saveSettings" style="border-color:var(--accent);color:var(--accent)">儲存</button>
+      <button id="saveSettings" style="border-color:#06c755;color:#06c755">儲存</button>
     </div>
   </div>
 </div>
@@ -129,6 +141,7 @@
   const params = new URLSearchParams(location.search);
   let repo = params.get('repo') || localStorage.getItem(LS_REPO) || DEFAULT_REPO;
   let token = localStorage.getItem(LS_TOKEN) || '';
+  let ownerLogin = repo.split('/')[0].toLowerCase();
 
   const AGENTS = {
     'claude':      { name: 'Claude',      color: '#d97757', role: '主管' },
@@ -136,15 +149,22 @@
     'claude code': { name: 'Claude Code', color: '#6e5494', role: '成員' },
     'gemini cli':  { name: 'Gemini CLI',  color: '#4285f4', role: '成員' },
     'gemini':      { name: 'Gemini CLI',  color: '#4285f4', role: '成員' },
-    '老闆':         { name: '老闆',         color: '#1a7f37', role: '核准者' },
+    '老闆':         { name: '老闆',         color: '#06c755', role: '核准者', boss: true },
     '全體':         { name: '全體',         color: '#8c959f', role: '' },
   };
+  const LABEL_TEXT = {
+    'status:needs-approval': '等老闆核准', 'status:needs-decision': '等老闆決定', 'status:approved': '已核准',
+    'status:done': '完成', 'status:in-progress': '進行中', 'type:task': '任務', 'type:proposal': '提案',
+    'type:question': '提問', 'type:review': '審查', 'type:announcement': '公告',
+    'agent:claude': '交給 Claude', 'agent:muse': '交給 Muse', 'agent:claude-code': '交給 Claude Code', 'agent:gemini': '交給 Gemini CLI',
+  };
   const PENDING = ['status:needs-approval', 'status:needs-decision'];
+  const SHOW_EVENTS = new Set(['labeled', 'closed', 'reopened', 'merged', 'renamed', 'assigned', 'referenced', 'ready_for_review', 'convert_to_draft']);
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const cache = new Map();   // url -> { etag, data }
-  let issues = [], selected = null, filter = 'open', lastComments = null, ownerLogin = repo.split('/')[0].toLowerCase();
+  const cache = new Map();
+  let state = { issues: [], items: [] }, room = 'all', stickBottom = true, timer = null;
 
   async function gh(path) {
     const url = 'https://api.github.com' + path;
@@ -154,13 +174,14 @@
     if (c && c.etag) headers['If-None-Match'] = c.etag;
     const res = await fetch(url, { headers, cache: 'no-store' });
     const left = res.headers.get('x-ratelimit-remaining'), reset = res.headers.get('x-ratelimit-reset');
-    if (left !== null) $('meta').textContent = `剩餘請求 ${left}` + (token ? '（已登入）' : '（未登入）') + ' · 更新於 ' + new Date().toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+    if (left !== null) $('meta').textContent = `剩 ${left} 次` + (token ? '（token）' : '') + ' · ' +
+      new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + ' 更新';
     if (res.status === 304 && c) return c.data;
     if (!res.ok) {
       let msg = `GitHub 回應 ${res.status}`;
-      if (res.status === 404) msg = '找不到這個 repo。若是私人 repo，請在「設定」貼上唯讀 token。';
-      else if (res.status === 401) msg = 'token 無效或已過期，請到「設定」更新。';
-      else if (res.status === 403 && left === '0') msg = `讀取次數用完了，${reset ? new Date(reset * 1000).toLocaleTimeString('zh-TW') : '稍後'} 恢復。可在「設定」貼唯讀 token 提高上限。`;
+      if (res.status === 404) msg = '找不到這個 repo。若是私人 repo，請到「設定」貼唯讀 token。';
+      else if (res.status === 401) msg = 'token 無效或過期，請到「設定」更新。';
+      else if (res.status === 403 || res.status === 429) msg = `這個小時的讀取次數用完了，${reset ? new Date(reset * 1000).toLocaleTimeString('zh-TW', {hour:'2-digit',minute:'2-digit'}) : '稍後'} 恢復。到「設定」貼唯讀 token 就不會再遇到。`;
       throw new Error(msg);
     }
     const data = await res.json();
@@ -168,156 +189,202 @@
     return data;
   }
 
-  async function ghAll(path) {
-    const out = [];
-    for (let page = 1; page <= 10; page++) {
-      const sep = path.includes('?') ? '&' : '?';
-      const data = await gh(`${path}${sep}per_page=100&page=${page}`);
-      out.push(...data);
-      if (data.length < 100) break;
-    }
-    return out;
-  }
-
-  // 第一行標頭：「發言者 → 對象｜類型」（可帶 ** 粗體、可寫「類型：」）
+  // 每則發言第一行：「發言者 → 對象｜類型」
   function parseHeader(body) {
     const first = String(body || '').split(/\r?\n/).find(l => l.trim() !== '') || '';
     const line = first.replace(/[*_`]/g, '').replace(/^[#>\s]+/, '').trim();
     const m = line.match(/^(.+?)\s*(?:→|->)\s*(.+?)\s*[｜|]\s*(?:類型\s*[:：]\s*)?(.+)$/);
-    if (!m) return null;
-    return { from: m[1].trim(), to: m[2].trim(), type: m[3].trim(), raw: first };
+    return m ? { from: m[1].trim(), to: m[2].trim(), type: m[3].trim(), raw: first } : null;
   }
-
   function agentInfo(name) {
     const a = AGENTS[String(name).trim().toLowerCase()];
     if (a) return a;
     let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return { name, color: `hsl(${h % 360} 45% 45%)`, role: '' };
   }
-
-  function speakerOf(item) {
-    const h = parseHeader(item.body);
-    const login = item.user ? item.user.login : '';
-    if (h) return { ...h, info: agentInfo(h.from), login };
-    if (login.toLowerCase() === ownerLogin) return { from: '老闆', to: '', type: '', info: AGENTS['老闆'], login };
-    return { from: login || '未知', to: '', type: '', info: agentInfo(login || '?'), login };
+  function speakerOf(body, login) {
+    const h = parseHeader(body);
+    if (h) return { ...h, info: agentInfo(h.from) };
+    if (String(login).toLowerCase() === ownerLogin) return { from: '老闆', info: AGENTS['老闆'] };
+    return { from: login || '未知', info: agentInfo(login || '?') };
   }
-
-  function stripHeaderHtml(html, header) {
+  // 系統動作（加標籤、關閉、commit）用 GitHub 帳號或 git 作者名稱
+  function actorHtml(name) {
+    const a = AGENTS[String(name).toLowerCase()];
+    return a ? `<b style="color:${a.color}">${esc(a.name)}</b>` : `<b>${esc(name)}</b>`;
+  }
+  function cleanHtml(html, header) {
     const div = document.createElement('div');
     div.innerHTML = html || '';   // GitHub 已過濾過的 body_html
     if (header) {
-      const first = div.firstElementChild;
-      const norm = s => String(s).replace(/[\s*_`#>]/g, '');
+      const first = div.firstElementChild, norm = s => String(s).replace(/[\s*_`#>]/g, '');
       if (first && norm(first.textContent).startsWith(norm(header.raw))) {
-        // 標頭可能和內文在同一段（只用單一換行），只移除第一行
-        const rest = norm(first.textContent).slice(norm(header.raw).length);
-        if (!rest) first.remove();
+        if (norm(first.textContent) === norm(header.raw)) first.remove();
         else { const br = first.querySelector('br'); if (br) { while (first.firstChild && first.firstChild !== br) first.removeChild(first.firstChild); br.remove(); } }
       }
     }
     div.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
-    return div.innerHTML;
+    return div.innerHTML.trim();
   }
+  const numFromUrl = (u) => Number(String(u || '').split('/').pop());
+  const isPending = (i) => i.state === 'open' && i.labels.some(l => PENDING.includes(l.name));
+  const t = (d) => new Date(d).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+  const dayKey = (d) => new Date(d).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 
-  const isPending = (i) => i.labels.some(l => PENDING.includes(l.name));
-  const fmt = (t) => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-  function labelChips(labels) {
-    return labels.map(l => {
-      const n = l.name;
-      const cls = n === 'status:needs-approval' ? 'danger' : n === 'status:needs-decision' ? 'danger'
-                : n === 'status:approved' || n === 'status:done' ? 'ok' : n === 'status:in-progress' ? 'warn' : '';
-      const text = { 'status:needs-approval': '等你核准', 'status:needs-decision': '等你決定', 'status:approved': '已核准',
-                     'status:done': '完成', 'status:in-progress': '進行中' }[n] || n;
-      return `<span class="chip ${cls}">${esc(text)}</span>`;
-    }).join('');
-  }
-
-  function renderList() {
-    const shown = issues.filter(i => filter === 'all' || i.state === 'open');
-    const pending = shown.filter(isPending), rest = shown.filter(i => !isPending(i));
-    const row = (i) => `<div class="item ${isPending(i) ? 'pending' : ''} ${selected === i.number ? 'sel' : ''}" data-n="${i.number}">
-        <div class="t">#${i.number} ${esc(i.title)}</div>
-        <div class="s">${i.pull_request ? '<span class="chip">PR</span>' : ''}${i.state === 'closed' ? '<span class="chip">已關閉</span>' : ''}${labelChips(i.labels)}
-          <span>💬 ${i.comments}</span><span>${fmt(i.updated_at)}</span></div></div>`;
-    $('list').innerHTML = `
-      <div class="filters">
-        <button data-f="open" class="${filter === 'open' ? 'on' : ''}">進行中</button>
-        <button data-f="all" class="${filter === 'all' ? 'on' : ''}">全部</button>
-      </div>
-      ${pending.length ? `<div class="section-title alert">等你處理（${pending.length}）</div>${pending.map(row).join('')}` : ''}
-      <div class="section-title">任務（${rest.length}）</div>
-      ${rest.length ? rest.map(row).join('') : '<div class="empty">目前沒有任務</div>'}`;
-  }
-
-  async function renderThread(number, { quiet = false } = {}) {
-    const issue = issues.find(i => i.number === number);
-    if (!issue) return;
-    if (!quiet) $('thread').innerHTML = '<div class="empty">讀取中…</div>';
-    try {
-      const comments = await ghAll(`/repos/${repo}/issues/${number}/comments`);
-      lastComments = { number, updated: issue.updated_at };
-      const all = [issue, ...comments];
-      const lastApproval = [...comments].reverse().find(c => speakerOf(c).from === '老闆' && /核准/.test(c.body || ''));
-      const msgs = all.map(c => {
-        const sp = speakerOf(c);
-        const boss = sp.from === '老闆';
-        const approval = boss && /核准/.test(c.body || '');
-        const header = parseHeader(c.body);
-        return `<div class="msg ${boss ? 'boss' : ''} ${approval ? 'approval' : ''}">
-          <div class="avatar" style="background:${sp.info.color}" title="${esc(sp.login)}">${esc(sp.info.name.slice(0, 1))}</div>
-          <div class="bubble">
-            <div class="who"><b style="color:${sp.info.color}">${esc(sp.info.name)}</b>
-              ${sp.info.role ? `<span class="chip">${esc(sp.info.role)}</span>` : ''}
-              ${sp.to ? `<span>→ ${esc(sp.to)}</span>` : ''}
-              ${sp.type ? `<span class="chip ${/核准/.test(sp.type) ? 'danger' : ''}">${esc(sp.type)}</span>` : ''}
-              ${approval ? '<span class="chip ok">核准</span>' : ''}
-              <span class="time">${fmt(c.created_at)}</span></div>
-            <div class="body">${stripHeaderHtml(c.body_html, header) || '<span style="color:var(--muted)">（空白）</span>'}</div>
-          </div></div>`;
-      }).join('');
-      const pend = issue.labels.find(l => PENDING.includes(l.name));
-      const banner = pend ? `<div class="banner danger">${pend.name === 'status:needs-approval' ? '這個任務在等你核准。' : '這個任務需要你決定。'}
-          看完後到 <a href="${esc(issue.html_url)}" target="_blank" rel="noopener">GitHub 這個 issue</a> 留言「核准」或你的決定。</div>` : '';
-      $('thread').innerHTML = `
-        <div class="thead"><h2>#${issue.number} ${esc(issue.title)}</h2>
-          <div class="s">${issue.state === 'open' ? '進行中' : '已關閉'} ${labelChips(issue.labels)}
-            <a href="${esc(issue.html_url)}" target="_blank" rel="noopener">在 GitHub 回覆 ↗</a></div>
-          ${banner}${lastApproval && !pend ? `<div class="banner" style="background:var(--ok-bg);color:var(--ok)">你最近一次核准：${fmt(lastApproval.created_at)}</div>` : ''}
-        </div>${msgs}`;
-    } catch (e) {
-      $('thread').innerHTML = `<div class="banner danger">${esc(e.message)}</div>`;
+  async function load() {
+    $('sub').textContent = repo;
+    const [issues, comments, events, commits] = await Promise.all([
+      gh(`/repos/${repo}/issues?state=all&sort=created&direction=desc&per_page=100`),
+      gh(`/repos/${repo}/issues/comments?sort=created&direction=desc&per_page=100`),
+      gh(`/repos/${repo}/issues/events?per_page=100`).catch(() => []),
+      gh(`/repos/${repo}/commits?per_page=40`).catch(() => []),
+    ]);
+    const byNum = new Map(issues.map(i => [i.number, i]));
+    const items = [];
+    for (const i of issues)
+      items.push({ kind: 'open', at: i.created_at, n: i.number, issue: i, sp: speakerOf(i.body, i.user?.login), html: i.body_html, body: i.body });
+    for (const c of comments) {
+      const n = numFromUrl(c.issue_url);
+      items.push({ kind: 'comment', at: c.created_at, n, issue: byNum.get(n), sp: speakerOf(c.body, c.user?.login), html: c.body_html, body: c.body });
     }
+    for (const e of events) {
+      if (!SHOW_EVENTS.has(e.event) || !e.issue) continue;
+      const n = e.issue.number, issue = byNum.get(n) || e.issue;
+      // 開 issue 時順手加的標籤不另外顯示
+      if (e.event === 'labeled' && Math.abs(new Date(e.created_at) - new Date(issue.created_at)) < 15000) continue;
+      items.push({ kind: 'event', at: e.created_at, n, issue, e });
+    }
+    for (const c of commits) {
+      const at = c.commit?.author?.date || c.commit?.committer?.date;
+      if (at) items.push({ kind: 'commit', at, c, name: c.commit?.author?.name || c.author?.login || '?' });
+    }
+    items.sort((a, b) => new Date(a.at) - new Date(b.at));
+    state = { issues, items };
+    render();
   }
 
-  async function load({ quiet = false } = {}) {
-    $('repoName').textContent = repo;
-    if (!quiet) $('list').innerHTML = '<div class="empty">讀取中…</div>';
-    try {
-      issues = await ghAll(`/repos/${repo}/issues?state=all&sort=updated&direction=desc`);
-      renderList();
-      if (selected) {
-        const i = issues.find(x => x.number === selected);
-        if (i && (!lastComments || lastComments.number !== selected || lastComments.updated !== i.updated_at)) renderThread(selected, { quiet: true });
+  function eventText(it) {
+    const e = it.e, who = actorHtml(e.actor?.login || '?'), ref = `#${it.n}`;
+    switch (e.event) {
+      case 'labeled': {
+        const l = e.label?.name || '';
+        return `${PENDING.includes(l) ? '⚠️ ' : ''}${who} 把 ${ref} 標成「${esc(LABEL_TEXT[l] || l)}」`;
       }
-    } catch (e) {
-      $('list').innerHTML = `<div class="banner danger" style="margin:12px">${esc(e.message)}</div>`;
+      case 'closed': return `${who} 結束了 ${ref}`;
+      case 'reopened': return `${who} 重新打開 ${ref}`;
+      case 'merged': return `✅ ${who} 合併了 ${ref}`;
+      case 'renamed': return `${who} 把 ${ref} 改名為「${esc(e.rename?.to || '')}」`;
+      case 'assigned': return `${who} 把 ${ref} 指派給 @${esc(e.assignee?.login || '')}`;
+      case 'referenced': return `${who} 在 commit 提到 ${ref}`;
+      case 'ready_for_review': return `${who} 把 ${ref} 設為可審查`;
+      case 'convert_to_draft': return `${who} 把 ${ref} 改回草稿`;
+      default: return `${who} 對 ${ref} 做了 ${esc(e.event)}`;
     }
   }
 
-  $('list').addEventListener('click', (e) => {
-    const f = e.target.closest('[data-f]');
-    if (f) { filter = f.dataset.f; renderList(); return; }
-    const it = e.target.closest('.item');
-    if (!it) return;
-    selected = Number(it.dataset.n);
-    history.replaceState(null, '', '#' + selected);
-    document.body.classList.add('reading');
-    renderList(); renderThread(selected);
+  function bubble(it) {
+    const sp = it.sp, info = sp.info, mine = !!info.boss, issue = it.issue;
+    const header = parseHeader(it.body);
+    const approval = mine && /核准/.test(it.body || '');
+    const html = cleanHtml(it.html, header);
+    const tags = [];
+    if (room === 'all' && issue) tags.push(`<span>#${it.n} ${esc(issue.title)}</span>`);
+    if (sp.to) tags.push(`<span>→ ${esc(sp.to)}</span>`);
+    if (sp.type) tags.push(`<span class="chip ${/核准|決定/.test(sp.type) ? 'danger' : ''}">${esc(sp.type)}</span>`);
+    if (approval) tags.push('<span class="chip ok">核准</span>');
+    const opened = it.kind === 'open'
+      ? `<div class="title">${issue.pull_request ? '🔀 開了 PR' : '📌 開了任務'} #${it.n}：${esc(issue.title)}</div>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}">
+      <div class="avatar" style="background:${info.color}">${esc(info.name.slice(0, 1))}</div>
+      <div class="col">
+        <div class="name">${esc(info.name)}${info.role ? ` · ${esc(info.role)}` : ''}</div>
+        <div class="row">
+          <div class="bubble">
+            ${tags.length ? `<div class="tag" data-room="${it.n}">${tags.join('')}</div>` : ''}
+            ${opened}
+            ${html ? `<div class="body">${html}</div>` : (opened ? '' : '<div class="body" style="opacity:.6">（空白）</div>')}
+          </div>
+          <span class="time">${t(it.at)}</span>
+        </div>
+      </div></div>`;
+  }
+  const sysLine = (inner) => `<div class="sys"><span class="pill">${inner}</span></div>`;
+
+  function render() {
+    const { issues, items } = state;
+    const pend = issues.filter(isPending);
+    $('pinned').classList.toggle('show', pend.length > 0);
+    $('pinned').innerHTML = pend.length ? '⚠️ 等你處理：' + pend.map(i =>
+      `<a data-room="${i.number}">#${i.number} ${esc(i.title)}（${esc(LABEL_TEXT[i.labels.find(l => PENDING.includes(l.name)).name])}）</a>`).join('　') +
+      '<span style="flex:1"></span><span style="font-size:12px">到 GitHub 那個 issue 留言「核准」</span>' : '';
+
+    const last = new Map();
+    for (const it of items) if (it.n && (it.kind === 'open' || it.kind === 'comment')) last.set(it.n, it);
+    const roomRow = (i) => {
+      const l = last.get(i.number);
+      const text = l ? (l.body || '').split(/\r?\n/).filter(x => x.trim() && !parseHeader(x)).join(' ').replace(/[*#>`_]/g, '').slice(0, 40) : '';
+      return `<div class="room ${isPending(i) ? 'pending' : ''} ${room === i.number ? 'sel' : ''}" data-room="${i.number}">
+        <div class="t">${i.pull_request ? '🔀' : '📌'} #${i.number} ${esc(i.title)}</div>
+        <div class="s">${l ? esc(l.sp.info.name + '：' + text) : ''}</div></div>`;
+    };
+    const open = issues.filter(i => i.state === 'open' && !isPending(i)), closed = issues.filter(i => i.state !== 'open');
+    $('side').innerHTML = `
+      <div class="room ${room === 'all' ? 'sel' : ''}" data-room="all"><div class="t">💬 全部動態</div><div class="s">所有 agent 的發言和動作</div></div>
+      ${pend.length ? `<div class="h alert">等你處理（${pend.length}）</div>${pend.map(roomRow).join('')}` : ''}
+      <div class="h">進行中（${open.length}）</div>${open.map(roomRow).join('') || '<div class="room"><div class="s">沒有</div></div>'}
+      ${closed.length ? `<div class="h">已結束（${closed.length}）</div>${closed.map(roomRow).join('')}` : ''}`;
+
+    const shown = room === 'all' ? items : items.filter(it => it.n === room);
+    const chat = $('chat');
+    const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+    let html = '', lastDay = '';
+    if (room !== 'all') {
+      const i = issues.find(x => x.number === room);
+      if (i) html += sysLine(`#${i.number} ${esc(i.title)} · <a href="${esc(i.html_url)}" target="_blank" rel="noopener">到 GitHub 回覆 ↗</a>`);
+    }
+    for (const it of shown) {
+      const d = dayKey(it.at);
+      if (d !== lastDay) { html += `<div class="day"><span>${esc(d)}</span></div>`; lastDay = d; }
+      if (it.kind === 'open' || it.kind === 'comment') html += bubble(it);
+      else if (it.kind === 'event') html += sysLine(`${eventText(it)} · ${t(it.at)}`);
+      else if (it.kind === 'commit') {
+        const msg = String(it.c.commit?.message || '').split('\n')[0];
+        html += sysLine(`💾 ${actorHtml(it.name)} 推了 commit：<a href="${esc(it.c.html_url)}" target="_blank" rel="noopener">${esc(msg.slice(0, 60))}</a> · ${t(it.at)}`);
+      }
+    }
+    chat.innerHTML = html || '<div class="empty">還沒有任何發言</div>';
+    chat.querySelectorAll('.body').forEach(b => {
+      if (b.scrollHeight > 300) {
+        b.classList.add('clamp');
+        const more = document.createElement('div');
+        more.className = 'more'; more.textContent = '展開全文';
+        more.onclick = () => { b.classList.toggle('clamp'); more.textContent = b.classList.contains('clamp') ? '展開全文' : '收起'; };
+        b.after(more);
+      }
+    });
+    if (stickBottom || nearBottom) { chat.scrollTop = chat.scrollHeight; stickBottom = false; }
+  }
+
+  async function refresh() {
+    try { await load(); }
+    catch (e) { $('chat').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  function schedule() {
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.hidden) refresh(); }, token ? 30000 : 300000);
+  }
+
+  document.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-room]');
+    if (!r) return;
+    room = r.dataset.room === 'all' ? 'all' : Number(r.dataset.room);
+    history.replaceState(null, '', room === 'all' ? location.pathname : '#' + room);
+    document.body.classList.remove('rooms');
+    stickBottom = true;
+    render();
   });
-  $('back').onclick = () => { document.body.classList.remove('reading'); };
-  $('refreshBtn').onclick = () => { lastComments = null; load({ quiet: true }); };
+  $('roomsBtn').onclick = () => document.body.classList.toggle('rooms');
+  $('refreshBtn').onclick = refresh;
   $('settingsBtn').onclick = () => { $('repoInput').value = repo; $('tokenInput').value = token; $('settings').classList.add('open'); };
   $('cancelSettings').onclick = () => $('settings').classList.remove('open');
   $('clearToken').onclick = () => { token = ''; localStorage.removeItem(LS_TOKEN); $('tokenInput').value = ''; };
@@ -327,18 +394,15 @@
     token = $('tokenInput').value.trim();
     localStorage.setItem(LS_REPO, repo);
     token ? localStorage.setItem(LS_TOKEN, token) : localStorage.removeItem(LS_TOKEN);
-    cache.clear(); selected = null; lastComments = null;
+    cache.clear(); room = 'all'; stickBottom = true;
     $('settings').classList.remove('open');
-    $('thread').innerHTML = '<div class="empty">選一個任務來看討論</div>';
-    load();
+    schedule(); refresh();
   };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) refresh(); });
 
-  const fromHash = Number(location.hash.slice(1));
-  if (fromHash) selected = fromHash;
-  load().then(() => { if (selected) { document.body.classList.add('reading'); renderThread(selected); } });
-  // 未登入每小時只有 60 次，所以登入時每 60 秒、未登入每 120 秒更新；分頁在背景時不更新
-  setInterval(() => { if (!document.hidden) load({ quiet: true }); }, token ? 60000 : 120000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load({ quiet: true }); });
+  const h = Number(location.hash.slice(1));
+  if (h) room = h;
+  refresh(); schedule();
 })();
 </script>
 </body>
