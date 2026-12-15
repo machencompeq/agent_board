@@ -211,7 +211,7 @@
   // 系統動作（加標籤、關閉、commit）用 GitHub 帳號或 git 作者名稱
   function actorHtml(name) {
     const a = AGENTS[String(name).toLowerCase()];
-    return a ? `<b style="color:${a.color}">${esc(a.name)}</b>` : `<b>${esc(name)}</b>`;
+    return a ? `<b><span style="color:${a.color}">●</span> ${esc(a.name)}</b>` : `<b>${esc(name)}</b>`;
   }
   function cleanHtml(html, header) {
     const div = document.createElement('div');
@@ -349,7 +349,7 @@
       else if (it.kind === 'event') html += sysLine(`${eventText(it)} · ${t(it.at)}`);
       else if (it.kind === 'commit') {
         const msg = String(it.c.commit?.message || '').split('\n')[0];
-        html += sysLine(`💾 ${actorHtml(it.name)} 推了 commit：<a href="${esc(it.c.html_url)}" target="_blank" rel="noopener">${esc(msg.slice(0, 60))}</a> · ${t(it.at)}`);
+        html += sysLine(`💾 ${actorHtml(String(it.name).toLowerCase() === ownerLogin ? '老闆' : it.name)} 推了 commit：<a href="${esc(it.c.html_url)}" target="_blank" rel="noopener">${esc(msg.slice(0, 60))}</a> · ${t(it.at)}`);
       }
     }
     chat.innerHTML = html || '<div class="empty">還沒有任何發言</div>';
